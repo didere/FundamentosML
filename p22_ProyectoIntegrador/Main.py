@@ -6,6 +6,8 @@
 # -> np.isfinite() verifica que los atributos sean números finitos
 # -> np.nan representa un resultado indefinido cuando todos los modelos empatan en cada ejecución
 # -> np.isnan() permite identificar ese caso
+import os
+import sys
 import numpy as np
 
 # pandas => Permite leer y manipular datos en forma de tabla
@@ -57,9 +59,34 @@ from sklearn.linear_model import LogisticRegression
 # -> En este experimento, se consultan cinco vecinos.
 from sklearn.neighbors import KNeighborsClassifier
 
+# sklearn y los demás módulos se importan como paquetes para registrar su versión
+import sklearn
+import scipy
+import matplotlib
+
+# ============================================================
+# 0.1 REGISTRO DEL ENTORNO
+# La red neuronal con lbfgs puede variar ligeramente entre versiones de las
+# bibliotecas. Por eso se guardan las versiones usadas en cada corrida
+carpeta = os.path.dirname(os.path.abspath(__file__))
+versiones = (
+    f"Python {sys.version.split()[0]}\n"
+    f"numpy {np.__version__}\n"
+    f"pandas {pd.__version__}\n"
+    f"scipy {scipy.__version__}\n"
+    f"scikit-learn {sklearn.__version__}\n"
+    f"scikit-posthocs {sp.__version__}\n"
+    f"matplotlib {matplotlib.__version__}\n"
+)
+print(versiones)
+with open(os.path.join(carpeta, "versiones_entorno.txt"), "w", encoding="utf-8") as f:
+    f.write(versiones)
+
 # ============================================================
 # 1. CONFIGURACIÓN DEL EXPERIMENTO
-ruta_csv = "Dataset_videojuegos_ML.csv"
+# El nombre debe coincidir exactamente (mayúsculas incluidas) con el archivo,
+# porque Linux y macOS distinguen mayúsculas de minúsculas
+ruta_csv = os.path.join(carpeta, "Dataset_Videojuegos_ML.csv")
 
 # Cada ejecución genera una partición diferente del mismo dataset
 # -> Se realizan 30 particiones estratificadas con semillas distintas
@@ -84,7 +111,7 @@ n_vecinos = 5
 # Se lee el CSV con encabezados.
 # Para este trabajo:
 # -> La última columna corresponde a la clase
-# -> Las clases conservan etiquetas como "setosa" y códigos ordinales como "01"
+# -> Las clases son géneros de videojuegos como "Accion" o "RPG"
 # -> keep_default_na=False permite conservar etiquetas legítimas como "NA"
 # -> Los campos vacíos se revisan explícitamente posteriormente
 instancia = pd.read_csv(
@@ -260,7 +287,7 @@ for i in range(n_ejecuciones):
     # CONFIGURACION DEL MODELO
     # La regresión logística estima probabilidades de pertenecer a las clases
     # -> predict devuelve la etiqueta de mayor probabilidad
-    # -> Puede trabajar con dos clases o con varias, como en Iris
+    # -> Puede trabajar con dos clases o con varias, como los cinco géneros de este dataset
     # -> C controla la regularización. Un C menor la hace más fuerte
     # -> max_iter fija el máximo de iteraciones del optimizador
     modelo_rl = LogisticRegression(
@@ -333,7 +360,7 @@ print("\nRESULTADOS POR EJECUCIÓN")
 print(resultados.round(4))
 
 # El CSV y los cálculos posteriores conservan los valores originales sin redondeo
-resultados.to_csv("resultados_algoritmos.csv")
+resultados.to_csv(os.path.join(carpeta, "resultados_algoritmos.csv"))
 
 # ============================================================
 # 6. ESTADÍSTICA DESCRIPTIVA
@@ -352,7 +379,7 @@ resumen = pd.DataFrame({
 print("\nESTADÍSTICA DESCRIPTIVA")
 print(resumen.round(4))
 
-resumen.to_csv("estadistica_descriptiva.csv")
+resumen.to_csv(os.path.join(carpeta, "estadistica_descriptiva.csv"))
 
 # ============================================================
 # 7. RANGOS POR EJECUCIÓN
@@ -375,7 +402,7 @@ print(rangos)
 print("\nRANGOS PROMEDIO")
 print(rangos_promedio.round(4))
 
-rangos.to_csv("rangos_algoritmos.csv")
+rangos.to_csv(os.path.join(carpeta, "rangos_algoritmos.csv"))
 
 # ============================================================
 # 8. PRUEBA NO PARAMÉTRICA DE FRIEDMAN
@@ -428,7 +455,7 @@ elif p_valor < alfa:
     print("\nPRUEBA POST HOC DE NEMENYI")
     print(posthoc.round(6))
 
-    posthoc.to_csv("resultados_posthoc.csv")
+    posthoc.to_csv(os.path.join(carpeta, "resultados_posthoc.csv"))
 
     # 9.2 COMPARACION POR PARES
     # La matriz es simétrica. Basta con consultar cada par una vez.
@@ -484,6 +511,7 @@ if not np.isnan(estadistico):
 
 # ============================================================
 # 11. GRÁFICAS
+# Las tres gráficas se guardan como PNG en la carpeta del script antes de mostrarse
 # 11.1 Exactitud por ejecución.
 # Cada punto se refiere a una partición específica del dataset.
 resultados.plot(marker="o", figsize=(12, 5))
@@ -493,6 +521,7 @@ plt.xlabel("Ejecución")
 plt.ylabel("Exactitud")
 plt.grid(alpha=0.3)
 plt.tight_layout()
+plt.savefig(os.path.join(carpeta, "grafica_exactitud.png"), dpi=150)
 plt.show()
 
 # 11.2 Diagrama de cajas
@@ -502,6 +531,7 @@ resultados.boxplot(figsize=(8, 5))
 plt.title("Distribución de la exactitud por algoritmo")
 plt.ylabel("Exactitud")
 plt.tight_layout()
+plt.savefig(os.path.join(carpeta, "grafica_cajas.png"), dpi=150)
 plt.show()
 
 # 11.3 Rangos promedio
@@ -513,4 +543,5 @@ plt.xlabel("Algoritmo")
 plt.ylabel("Rango promedio (menor es mejor)")
 plt.ylim(0, k + 0.2)
 plt.tight_layout()
+plt.savefig(os.path.join(carpeta, "grafica_rangos.png"), dpi=150)
 plt.show()
