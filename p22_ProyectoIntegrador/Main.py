@@ -234,7 +234,7 @@ for i in range(n_ejecuciones):
         hidden_layer_sizes=(10,),
         activation="relu",
         solver="lbfgs",
-        max_iter=2000,
+        max_iter=10000,
         random_state=semilla
     )
 
